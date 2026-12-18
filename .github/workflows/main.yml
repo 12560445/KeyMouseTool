@@ -1,0 +1,73 @@
+name: Build Mini OpenCvSharp & JBDeformVision
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Clone OpenCV & OpenCvSharp
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch 4.5.5 https://github.com/opencv/opencv.git
+          git clone --depth 1 --branch 4.5.5.20211231 https://github.com/shimat/opencvsharp.git
+
+      - name: Build Minimal OpenCV Static Libs
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          mkdir opencv_build && cd opencv_build
+          cmake -G "Ninja" ../opencv ^
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DCMAKE_INSTALL_PREFIX=../opencv_install ^
+            -DBUILD_SHARED_LIBS=OFF ^
+            -DBUILD_WITH_STATIC_CRT=OFF ^
+            -DBUILD_LIST=core,imgproc,features2d,calib3d,flann ^
+            -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_DOCS=OFF ^
+            -DBUILD_opencv_apps=OFF -DBUILD_opencv_java=OFF -DBUILD_opencv_python=OFF ^
+            -DWITH_FFMPEG=OFF -DWITH_GSTREAMER=OFF -DWITH_MSMF=OFF -DWITH_DSHOW=OFF ^
+            -DWITH_IPP=OFF -DWITH_OPENCL=OFF -DWITH_CUDA=OFF -DWITH_VTK=OFF -DWITH_QT=OFF ^
+            -DWITH_JPEG=OFF -DWITH_PNG=OFF -DWITH_WEBP=OFF -DWITH_TIFF=OFF -DWITH_OPENEXR=OFF -DWITH_JASPER=OFF ^
+            -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601"
+          ninja install
+
+      - name: Prune Unused OpenCvSharpExtern Modules
+        shell: pwsh
+        run: |
+          $extDir = "opencvsharp/src/OpenCvSharpExtern"
+          $keep = @("core", "imgproc", "features2d", "calib3d", "flann", "std_vector", "std_string", "include_opencv")
+          Get-ChildItem $extDir -Filter "*.cpp" | ForEach-Object {
+            $name = $_.BaseName
+            $matched = $false
+            foreach ($k in $keep) { if ($name -like "$k*") { $matched = $true; break } }
+            if (-not $matched) { Remove-Item $_.FullName -Force }
+          }
+          $cmakeFile = "$extDir/CMakeLists.txt"
+          (Get-Content $cmakeFile) -replace "opencv_highgui|opencv_videoio|opencv_imgcodecs|opencv_ml|opencv_objdetect|opencv_photo|opencv_stitching|opencv_video|opencv_dnn", "" | Set-Content $cmakeFile
+
+      - name: Build OpenCvSharpExtern, OpenCvSharp & JBDeformVision
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          mkdir extern_build && cd extern_build
+          cmake -G "Ninja" ../opencvsharp/src/OpenCvSharpExtern ^
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DOpenCV_DIR=../opencv_install ^
+            -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601"
+          ninja
+          cd ..
+          dotnet build opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f net461
+          mkdir dist
+          copy "extern_build\OpenCvSharpExtern.dll" dist\
+          copy "opencvsharp\src\OpenCvSharp\bin\Release\net461\OpenCvSharp.dll" dist\
+          C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:library /platform:x64 /optimize+ /r:dist\OpenCvSharp.dll /out:dist\JBDeformVision.dll JBDeformVision.cs
+
+      - name: Upload Plugins Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: JBDeformVision_Plugins_x64
+          path: dist/
