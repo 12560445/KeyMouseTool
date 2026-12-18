@@ -60,10 +60,10 @@ jobs:
             -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601"
           ninja
           cd ..
-          dotnet build opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f net461
+          dotnet build opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f netstandard2.0
           mkdir dist
           copy "extern_build\OpenCvSharpExtern.dll" dist\
-          copy "opencvsharp\src\OpenCvSharp\bin\Release\net461\OpenCvSharp.dll" dist\
+          copy "opencvsharp\src\OpenCvSharp\bin\Release\netstandard2.0\OpenCvSharp.dll" dist\
           C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:library /platform:x64 /optimize+ /r:dist\OpenCvSharp.dll /out:dist\JBDeformVision.dll JBDeformVision.cs
 
       - name: Upload Plugins Zip
