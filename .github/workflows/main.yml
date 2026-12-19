@@ -54,6 +54,7 @@ jobs:
             foreach ($k in $keep) { if ($name -like "$k*") { $matched = $true; break } }
             if (-not $matched) { Remove-Item $_.FullName -Force }
           }
+          (Get-Content "$extDir/include_opencv.h") -replace '^(\s*#include\s+<opencv2/(highgui|videoio|imgcodecs|ml|objdetect|photo|stitching|video|dnn|shape|superres|videostab|bgsegm|bioinspired|ccalib|face|fuzzy|hfs|img_hash|line_descriptor|optflow|phase_unwrapping|plot|quality|reg|rgbd|saliency|stereo|structured_light|surface_matching|text|tracking|wechat_qrcode|xfeatures2d|ximgproc|xobjdetect|xphoto|aruco|barcode|mcc|rapid)[^>]*>)', '// $1' | Set-Content "$extDir/include_opencv.h"
           @"
           cmake_minimum_required(VERSION 3.15)
           project(OpenCvSharpExtern)
@@ -62,7 +63,7 @@ jobs:
           add_library(OpenCvSharpExtern SHARED `${SRC_FILES})
           target_include_directories(OpenCvSharpExtern PRIVATE `${CMAKE_CURRENT_SOURCE_DIR} `${OpenCV_INCLUDE_DIRS})
           target_link_libraries(OpenCvSharpExtern PRIVATE `${OpenCV_LIBS})
-          target_compile_definitions(OpenCvSharpExtern PRIVATE CVAPI_EXPORTS _CRT_SECURE_NO_WARNINGS)
+          target_compile_definitions(OpenCvSharpExtern PRIVATE CVAPI_EXPORTS)
           "@ | Set-Content "$extDir/CMakeLists.txt"
 
       - name: Build OpenCvSharpExtern, OpenCvSharp & JBDeformVision
