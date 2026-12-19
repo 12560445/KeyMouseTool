@@ -10,23 +10,20 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v4
 
-      - name: Clone OpenCV & OpenCvSharp
+      - name: Clone OpenCV 4.10.0 & OpenCvSharp 4.10.0
         shell: pwsh
         run: |
-          git clone --depth 1 https://github.com/shimat/opencvsharp.git
-          $ver = (Select-String -Path "opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj" -Pattern "<Version>(\d+\.\d+\.\d+)" | ForEach-Object { $_.Matches[0].Groups[1].Value })
-          if (-not $ver) { $ver = "4.10.0" }
-          Write-Host "Detected OpenCV version: $ver"
-          git clone --depth 1 --branch $ver https://github.com/opencv/opencv.git
+          git clone --depth 1 --branch 4.10.0 https://github.com/opencv/opencv.git
+          git clone --depth 1 --branch 4.10.0.20241108  https://github.com/shimat/opencvsharp.git
 
       - name: Build Minimal OpenCV Static Libs
         shell: cmd
         run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           mkdir opencv_build && cd opencv_build
-          cmake -G "Ninja" ../opencv ^
+          cmake -G "Ninja" "%GITHUB_WORKSPACE%\opencv" ^
             -DCMAKE_BUILD_TYPE=Release ^
-            -DCMAKE_INSTALL_PREFIX=../opencv_install ^
+            -DCMAKE_INSTALL_PREFIX="%GITHUB_WORKSPACE%\opencv_install" ^
             -DBUILD_SHARED_LIBS=OFF ^
             -DBUILD_WITH_STATIC_CRT=OFF ^
             -DBUILD_LIST=core,imgproc,features2d,calib3d,flann ^
@@ -57,15 +54,14 @@ jobs:
         run: |
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           mkdir extern_build && cd extern_build
-          cmake -G "Ninja" ../opencvsharp/src/OpenCvSharpExtern ^
+          cmake -G "Ninja" "%GITHUB_WORKSPACE%\opencvsharp\src\OpenCvSharpExtern" ^
             -DCMAKE_BUILD_TYPE=Release ^
-            -DOpenCV_DIR=../opencv_install ^
+            -DOpenCV_DIR="%GITHUB_WORKSPACE%\opencv_install" ^
             -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601"
           ninja
-          cd ..
-          powershell -Command "(Get-Content opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj) -replace '<TargetFrameworks?>.*?</TargetFrameworks?>', '<TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion>' | Set-Content opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj"
+          cd "%GITHUB_WORKSPACE%"
           mkdir dist
-          dotnet publish opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -o dist
+          dotnet publish opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f net48 -o dist
           copy "extern_build\OpenCvSharpExtern.dll" dist\
           C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:library /platform:x64 /optimize+ /r:dist\OpenCvSharp.dll /out:dist\JBDeformVision.dll JBDeformVision.cs
 
