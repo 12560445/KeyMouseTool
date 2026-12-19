@@ -62,7 +62,7 @@ jobs:
           $vsBat = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           $ws = $env:GITHUB_WORKSPACE
           New-Item -ItemType Directory -Force -Path extern_build, dist | Out-Null
-          cmd /c "`"$vsBat`" && cd extern_build && cmake -G Ninja `"$ws\opencvsharp\src\OpenCvSharpExtern`" -DCMAKE_BUILD_TYPE=Release -DOpenCV_DIR=`"$ws\opencv_install`" -DOpenCV_STATIC=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_CXX_FLAGS=`"/D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /MT`" && ninja"
+          cmd /c "`"$vsBat`" && cd extern_build && cmake -G Ninja `"$ws\opencvsharp\src\OpenCvSharpExtern`" -DCMAKE_BUILD_TYPE=Release -DOpenCV_DIR=`"$ws\opencv_install\x64\vc17\staticlib`" -DOpenCV_STATIC=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_CXX_FLAGS=`"/D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /MT`" && ninja"
           if ($LASTEXITCODE -ne 0) { throw "OpenCvSharpExtern build failed" }
           $extDll = Get-ChildItem -Path extern_build -Filter "OpenCvSharpExtern.dll" -Recurse | Select-Object -First 1
           if (-not $extDll) { throw "OpenCvSharpExtern.dll not found after build" }
