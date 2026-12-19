@@ -57,22 +57,21 @@ jobs:
           (Get-Content $cmakeFile) -replace "opencv_highgui|opencv_videoio|opencv_imgcodecs|opencv_ml|opencv_objdetect|opencv_photo|opencv_stitching|opencv_video|opencv_dnn", "" | Set-Content $cmakeFile
 
       - name: Build OpenCvSharpExtern, OpenCvSharp & JBDeformVision
-        shell: cmd
+        shell: pwsh
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          mkdir extern_build && cd extern_build
-          cmake -G "Ninja" "%GITHUB_WORKSPACE%\opencvsharp\src\OpenCvSharpExtern" ^
-            -DCMAKE_BUILD_TYPE=Release ^
-            -DOpenCV_DIR="%GITHUB_WORKSPACE%\opencv_install" ^
-            -DOpenCV_STATIC=ON ^
-            -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded" ^
-            -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /MT"
-          ninja
-          cd "%GITHUB_WORKSPACE%"
-          mkdir dist
+          $vsBat = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          $ws = $env:GITHUB_WORKSPACE
+          New-Item -ItemType Directory -Force -Path extern_build, dist | Out-Null
+          cmd /c "`"$vsBat`" && cd extern_build && cmake -G Ninja `"$ws\opencvsharp\src\OpenCvSharpExtern`" -DCMAKE_BUILD_TYPE=Release -DOpenCV_DIR=`"$ws\opencv_install`" -DOpenCV_STATIC=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_CXX_FLAGS=`"/D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /MT`" && ninja"
+          if ($LASTEXITCODE -ne 0) { throw "OpenCvSharpExtern build failed" }
+          $extDll = Get-ChildItem -Path extern_build -Filter "OpenCvSharpExtern.dll" -Recurse | Select-Object -First 1
+          if (-not $extDll) { throw "OpenCvSharpExtern.dll not found after build" }
+          Copy-Item $extDll.FullName dist/ -Force
           dotnet publish opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f net48 -o dist
-          copy "extern_build\OpenCvSharpExtern.dll" dist\
-          C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:library /platform:x64 /optimize+ /r:dist\OpenCvSharp.dll /out:dist\JBDeformVision.dll JBDeformVision.cs
+          if ($LASTEXITCODE -ne 0) { throw "OpenCvSharp.dll build failed" }
+          & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:library /platform:x64 /optimize+ /r:dist\OpenCvSharp.dll /out:dist\JBDeformVision.dll JBDeformVision.cs
+          if ($LASTEXITCODE -ne 0) { throw "JBDeformVision.dll build failed" }
+          Get-ChildItem dist/
 
       - name: Upload Plugins Zip
         uses: actions/upload-artifact@v4
