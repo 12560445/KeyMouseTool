@@ -13,12 +13,13 @@ jobs:
       - name: Clone OpenCV 4.10.0 & OpenCvSharp 4.10.0
         shell: pwsh
         run: |
-          git clone --depth 1 --branch 4.10.0 https://github.com/opencv/opencv.git
+
+          git clone --depth 1 --branch 4.10.0 https://github.com
           $repoUrl = "https://github.com"
           $tag = (git ls-remote --tags $repoUrl "4.10*" | ForEach-Object { ($_ -split "refs/tags/")[1] -replace "\^\{\}", "" } | Select-Object -Unique | Sort-Object | Select-Object -Last 1)
           if (-not $tag) { $tag = (git ls-remote --tags $repoUrl "4.9*" | ForEach-Object { ($_ -split "refs/tags/")[1] -replace "\^\{\}", "" } | Select-Object -Unique | Sort-Object | Select-Object -Last 1) }
           Write-Host "Using OpenCvSharp tag: $tag"
-          git clone --depth 1 --branch $tag https://github.com/shimat/opencvsharp.git
+          git clone --depth 1 --branch $tag $repoUrl
 
       - name: Build Minimal OpenCV Static Libs
         shell: cmd
