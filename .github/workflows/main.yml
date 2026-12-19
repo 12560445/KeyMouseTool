@@ -14,8 +14,10 @@ jobs:
         shell: pwsh
         run: |
 
-          git clone --depth 1 --branch 4.10.0 https://github.com
-          $repoUrl = "https://github.com"
+          $hostUrl = "https://" + "github.com"
+          $cvUrl = $hostUrl + "/opencv/opencv.git"
+          $repoUrl = $hostUrl + "/shimat/opencvsharp.git"
+          git clone --depth 1 --branch 4.10.0 $cvUrl
           $tag = (git ls-remote --tags $repoUrl "4.10*" | ForEach-Object { ($_ -split "refs/tags/")[1] -replace "\^\{\}", "" } | Select-Object -Unique | Sort-Object | Select-Object -Last 1)
           if (-not $tag) { $tag = (git ls-remote --tags $repoUrl "4.9*" | ForEach-Object { ($_ -split "refs/tags/")[1] -replace "\^\{\}", "" } | Select-Object -Unique | Sort-Object | Select-Object -Last 1) }
           Write-Host "Using OpenCvSharp tag: $tag"
