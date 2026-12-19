@@ -58,7 +58,7 @@ jobs:
           $vecLines = Get-Content "$extDir/std_vector.h"
           $cutIdx = ($vecLines | Select-String -Pattern 'cv::ml::DTrees' | Select-Object -First 1).LineNumber - 3
           if ($cutIdx -gt 0) {
-            ($vecLines[0..$cutIdx] + @("#endif")) | Set-Content "$extDir/std_vector.h"
+            $vecLines[0..$cutIdx] | Set-Content "$extDir/std_vector.h"
           }
           @"
           cmake_minimum_required(VERSION 3.15)
