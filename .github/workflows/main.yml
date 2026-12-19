@@ -57,7 +57,9 @@ jobs:
           $cmakeFile = "$extDir/CMakeLists.txt"
           (Get-Content $cmakeFile) -replace "opencv_highgui|opencv_videoio|opencv_imgcodecs|opencv_ml|opencv_objdetect|opencv_photo|opencv_stitching|opencv_video|opencv_dnn", "" | Set-Content $cmakeFile
           $rootCmake = "opencvsharp/src/CMakeLists.txt"
-          (Get-Content $rootCmake) | Where-Object { $_ -notmatch "add_subdirectory\((?!OpenCvSharpExtern)" } | Set-Content $rootCmake
+          $rootLines = (Get-Content $rootCmake) | Where-Object { $_ -notmatch "add_subdirectory\((?!OpenCvSharpExtern)" }
+          $incLine = 'include("${CMAKE_CURRENT_LIST_DIR}/../../opencv/cmake/OpenCVUtils.cmake")'
+          Set-Content $rootCmake (@($incLine) + $rootLines)
 
       - name: Build OpenCvSharpExtern, OpenCvSharp & JBDeformVision
         shell: pwsh
