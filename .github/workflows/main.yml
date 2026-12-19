@@ -13,8 +13,11 @@ jobs:
       - name: Clone OpenCV & OpenCvSharp
         shell: pwsh
         run: |
-          git clone --depth 1 --branch 4.8.0 https://github.com/opencv/opencv.git
-          git clone --depth 1  --branch 4.8.0.20230708 https://github.com/shimat/opencvsharp.git
+          git clone --depth 1 https://github.com/opencv/opencv.git
+          $ver = (Select-String -Path "opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj" -Pattern "<Version>(\d+\.\d+\.\d+)" | ForEach-Object { $_.Matches[0].Groups[1].Value })
+          if (-not $ver) { $ver = "4.10.0" }
+          Write-Host "Detected OpenCV version: $ver"
+          git clone --depth 1 --branch $ver https://github.com/shimat/opencvsharp.git
 
       - name: Build Minimal OpenCV Static Libs
         shell: cmd
