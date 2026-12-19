@@ -32,7 +32,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release ^
             -DCMAKE_INSTALL_PREFIX="%GITHUB_WORKSPACE%\opencv_install" ^
             -DBUILD_SHARED_LIBS=OFF ^
-            -DBUILD_WITH_STATIC_CRT=OFF ^
+            -DBUILD_WITH_STATIC_CRT=ON ^
             -DBUILD_LIST=core,imgproc,features2d,calib3d,flann ^
             -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_DOCS=OFF ^
             -DBUILD_opencv_apps=OFF -DBUILD_opencv_java=OFF -DBUILD_opencv_python=OFF ^
@@ -65,7 +65,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release ^
             -DOpenCV_DIR="%GITHUB_WORKSPACE%\opencv_install" ^
             -DOpenCV_STATIC=ON ^
-            -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601"
+            -DCMAKE_MSVC_RUNTIME_LIBRARY="MultiThreaded" ^
+            -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /MT"
           ninja
           cd "%GITHUB_WORKSPACE%"
           mkdir dist
