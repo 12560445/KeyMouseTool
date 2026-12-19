@@ -13,8 +13,8 @@ jobs:
       - name: Clone OpenCV & OpenCvSharp
         shell: pwsh
         run: |
-          git clone --depth 1 --branch 4.5.5 https://github.com/opencv/opencv.git
-          git clone --depth 1 https://github.com/shimat/opencvsharp.git
+          git clone --depth 1 --branch 4.8.0 https://github.com/opencv/opencv.git
+          git clone --depth 1  --branch 4.8.0.20230708 https://github.com/shimat/opencvsharp.git
 
       - name: Build Minimal OpenCV Static Libs
         shell: cmd
@@ -60,7 +60,7 @@ jobs:
             -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601"
           ninja
           cd ..
-          dotnet build opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -p:TargetFrameworks=net48
+          dotnet build opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f net48
           mkdir dist
           copy "extern_build\OpenCvSharpExtern.dll" dist\
           copy "opencvsharp\src\OpenCvSharp\bin\Release\net48\OpenCvSharp.dll" dist\
