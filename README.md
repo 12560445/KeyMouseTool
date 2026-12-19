@@ -2,8 +2,10 @@
 
 一款轻量级的 Windows 桌面键鼠自动化与自定义脚本工具，纯粹为测试我的 RP2040 Zero 开发板编写，纯中文脚本、支持开发板键鼠模拟与软件键鼠模拟。
 
-### 📥 下载地址
-* **测试下载**：[点击前往 Releases 页面下载 v1.0.0](https://github.com/12560445/KeyMouseTool/releases)（下载列表中的 `KeyMouseTool_v1.0.0.zip` 即可）
+## 📥 下载地址
+* **最新版下载**：[点击前往 Releases 页面下载最新版本](https://github.com/12560445/KeyMouseTool/releases)
+  * **v1.1.0 精简版（推荐）**：单文件纯 C# 重写，体积约 600KB，绿色免安装；如需使用「找变形图」功能，下载配套的 OpenCV 插件包并解压至同级 `plugins` 目录即可。
+  * **v1.0.0 完整版**：内置完整 OpenCV 依赖包（`KeyMouseTool_v1.0.0.zip`）。
 
 ### 🖼️ 界面预览
 <img width="1130" height="638" alt="image" src="https://github.com/user-attachments/assets/a5ccbf6b-3c9b-42c2-a171-d12921aef188" />
