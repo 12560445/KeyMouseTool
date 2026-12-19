@@ -55,10 +55,9 @@ jobs:
             if (-not $matched) { Remove-Item $_.FullName -Force }
           }
           $cmakeFile = "$extDir/CMakeLists.txt"
-          $content = Get-Content $cmakeFile -Raw
-          $content = $content -replace "opencv_highgui|opencv_videoio|opencv_imgcodecs|opencv_ml|opencv_objdetect|opencv_photo|opencv_stitching|opencv_video|opencv_dnn", ""
-          $header = "cmake_minimum_required(VERSION 3.10)`nproject(OpenCvSharpExtern)`ninclude(`"`${CMAKE_CURRENT_LIST_DIR}/../../../opencv/cmake/OpenCVUtils.cmake`")`n"
-          Set-Content $cmakeFile ($header + $content)
+          (Get-Content $cmakeFile) -replace "opencv_highgui|opencv_videoio|opencv_imgcodecs|opencv_ml|opencv_objdetect|opencv_photo|opencv_stitching|opencv_video|opencv_dnn", "" | Set-Content $cmakeFile
+          $rootCmake = "opencvsharp/src/CMakeLists.txt"
+          (Get-Content $rootCmake) | Where-Object { $_ -notmatch "add_subdirectory\((?!OpenCvSharpExtern)" } | Set-Content $rootCmake
 
       - name: Build OpenCvSharpExtern, OpenCvSharp & JBDeformVision
         shell: pwsh
@@ -66,7 +65,7 @@ jobs:
           $vsBat = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           $ws = $env:GITHUB_WORKSPACE
           New-Item -ItemType Directory -Force -Path extern_build, dist | Out-Null
-          cmd /c "`"$vsBat`" && cd extern_build && cmake -G Ninja `"$ws\opencvsharp\src\OpenCvSharpExtern`" -DCMAKE_BUILD_TYPE=Release -DOpenCV_DIR=`"$ws\opencv_install\x64\vc17\staticlib`" -DOpenCV_STATIC=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_CXX_FLAGS=`"/D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /MT`" && ninja"
+          cmd /c "`"$vsBat`" && cd extern_build && cmake -G Ninja `"$ws\opencvsharp\src`" -DCMAKE_BUILD_TYPE=Release -DOpenCV_DIR=`"$ws\opencv_install\x64\vc17\staticlib`" -DOpenCV_STATIC=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_CXX_FLAGS=`"/D_WIN32_WINNT=0x0601 /DWINVER=0x0601 /MT`" && ninja"
           if ($LASTEXITCODE -ne 0) { throw "OpenCvSharpExtern build failed" }
           $extDll = Get-ChildItem -Path extern_build -Filter "OpenCvSharpExtern.dll" -Recurse | Select-Object -First 1
           if (-not $extDll) { throw "OpenCvSharpExtern.dll not found after build" }
