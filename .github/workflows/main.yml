@@ -63,8 +63,9 @@ jobs:
             -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601"
           ninja
           cd ..
+          powershell -Command "(Get-Content opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj) -replace '<TargetFrameworks>.*?</TargetFrameworks>', '<TargetFrameworks>net48</TargetFrameworks>' | Set-Content opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj"
           mkdir dist
-          dotnet publish opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f netstandard2.0 -o dist
+          dotnet publish opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f net48 -o dist
           copy "extern_build\OpenCvSharpExtern.dll" dist\
           C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:library /platform:x64 /optimize+ /r:dist\OpenCvSharp.dll /out:dist\JBDeformVision.dll JBDeformVision.cs
 
