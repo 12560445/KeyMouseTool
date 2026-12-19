@@ -24,9 +24,8 @@ namespace JBDeformVision
             return hash;
         }
 
-        private static void ExtractFeatures(Mat gray, string algo, out KeyPoint[] kps, out Mat desc)
+        private static void ExtractFeatures(Mat gray, string algo, out KeyPoint[] kps, Mat desc)
         {
-            desc = new Mat();
             if (algo == "ORB")
             {
                 using (var orb = ORB.Create(1500, 1.2f, 8)) orb.DetectAndCompute(gray, null, out kps, desc);
@@ -52,12 +51,12 @@ namespace JBDeformVision
             CachedFeature tplFeat;
             if (!_tplCache.TryGetValue(cacheKey, out tplFeat))
             {
-                using (var tBgr = new Mat(tplH, tplW, MatType.CV_8UC3, tplData, tplStride))
+                using (var tBgr = Mat.FromPixelData(tplH, tplW, MatType.CV_8UC3, tplData, tplStride))
                 using (var tGray = new Mat())
                 {
                     Cv2.CvtColor(tBgr, tGray, ColorConversionCodes.BGR2GRAY);
-                    KeyPoint[] tkp; Mat tDesc;
-                    ExtractFeatures(tGray, algo, out tkp, out tDesc);
+                    KeyPoint[] tkp; var tDesc = new Mat();
+                    ExtractFeatures(tGray, algo, out tkp, tDesc);
                     if (tkp == null || tkp.Length < 6 || tDesc.Empty()) { tDesc.Dispose(); return false; }
                     tplFeat = new CachedFeature { KeyPoints = tkp, Descriptors = tDesc };
                     if (_tplCache.Count > 32) { foreach (var v in _tplCache.Values) v.Dispose(); _tplCache.Clear(); }
@@ -66,12 +65,13 @@ namespace JBDeformVision
             }
 
             KeyPoint[] skp;
-            using (var sBgr = new Mat(srcH, srcW, MatType.CV_8UC3, srcData, srcStride))
+            using (var sBgr = Mat.FromPixelData(srcH, srcW, MatType.CV_8UC3, srcData, srcStride))
             using (var sGray = new Mat())
             using (var sDesc = new Mat())
             {
                 Cv2.CvtColor(sBgr, sGray, ColorConversionCodes.BGR2GRAY);
-                ExtractFeatures(sGray, algo, out skp, out sDesc);
+                ExtractFeatures(sGray, algo, out skp, sDesc);
+
                 if (skp == null || skp.Length < 6 || sDesc.Empty()) return false;
 
                 using (var matcher = new BFMatcher(NormTypes.Hamming, false))
