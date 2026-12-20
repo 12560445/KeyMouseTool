@@ -8,10 +8,10 @@
   * **v1.0.0 OpenCV版**：内置完整 OpenCV 依赖包（`KeyMouseTool_v1.0.0.zip`）。
 
 ### 🖼️ 界面预览
-<img width="1130" height="638" alt="image" src="https://github.com/user-attachments/assets/a5ccbf6b-3c9b-42c2-a171-d12921aef188" />
-<img width="1129" height="633" alt="image" src="https://github.com/user-attachments/assets/c9dbcbc6-297e-486b-bf1f-1d8ef591eb67" />
-<img width="1128" height="634" alt="image" src="https://github.com/user-attachments/assets/5e82e6b1-3c50-4024-aeb7-1393bbf7fb4e" />
-<img width="1128" height="636" alt="image" src="https://github.com/user-attachments/assets/a98e0102-66ac-4a7c-9f3e-da3a9f656809" />
+<img width="1130" height="639" alt="运行图" src="https://github.com/user-attachments/assets/a1464af1-bbac-44b6-9013-97a063cab3de" />
+<img width="1125" height="636" alt="编辑图" src="https://github.com/user-attachments/assets/a88d7832-0cdf-4191-889b-cad460f3f6df" />
+<img width="1126" height="631" alt="模板图" src="https://github.com/user-attachments/assets/417df229-cd62-4bf8-9fe6-fc3d660df514" />
+<img width="1128" height="635" alt="截屏图" src="https://github.com/user-attachments/assets/085158b3-a9a6-4312-8fd6-28157c179e05" />
 <img width="607" height="499" alt="image" src="https://github.com/user-attachments/assets/03d23075-ac09-466e-a775-dfb33007e0f6" />
 
 ### ✨ 核心功能
