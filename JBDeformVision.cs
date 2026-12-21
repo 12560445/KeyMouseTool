@@ -36,6 +36,34 @@ namespace JBDeformVision
             }
         }
 
+        public static bool MatchTemplate(
+            byte[] srcData, int srcW, int srcH, int srcStride, int channels,
+            byte[] tplData, int tplW, int tplH, int tplStride,
+            byte[] alphaMask, int methodId,
+            out double maxSim, out int bestX, out int bestY)
+        {
+            maxSim = 0.0; bestX = 0; bestY = 0;
+            if (srcData == null || tplData == null || srcW < tplW || srcH < tplH || tplW < 1 || tplH < 1) return false;
+            MatType mt = channels == 1 ? MatType.CV_8UC1 : MatType.CV_8UC3;
+            var mode = methodId == 1 ? TemplateMatchModes.SqDiffNormed : (methodId == 2 ? TemplateMatchModes.CCorrNormed : TemplateMatchModes.CCoeffNormed);
+            bool hasMask = alphaMask != null && alphaMask.Length >= tplW * tplH && alphaMask.Any(b => b > 0);
+            if (alphaMask != null && !hasMask) return true;
+            using (var sMat = Mat.FromPixelData(srcH, srcW, mt, srcData, srcStride))
+            using (var tMat = Mat.FromPixelData(tplH, tplW, mt, tplData, tplStride))
+            using (var mMat = hasMask ? Mat.FromPixelData(tplH, tplW, MatType.CV_8UC1, alphaMask, tplW) : null)
+            using (var res = new Mat())
+            {
+                if (mMat != null) Cv2.MatchTemplate(sMat, tMat, res, mode, mMat);
+                else Cv2.MatchTemplate(sMat, tMat, res, mode);
+                Cv2.PatchNaNs(res, methodId == 1 ? 1.0 : 0.0);
+                double minV, maxV; Point minL, maxL;
+                Cv2.MinMaxLoc(res, out minV, out maxV, out minL, out maxL);
+                if (methodId == 1) { maxSim = Math.Max(0.0, Math.Min(1.0, 1.0 - minV)); bestX = minL.X; bestY = minL.Y; }
+                else { maxSim = Math.Max(0.0, Math.Min(1.0, maxV)); bestX = maxL.X; bestY = maxL.Y; }
+                return true;
+            }
+        }
+
         public static bool MatchDeform(
             byte[] srcData, int srcW, int srcH, int srcStride,
             byte[] tplData, int tplW, int tplH, int tplStride,
