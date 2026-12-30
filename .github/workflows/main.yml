@@ -1,4 +1,4 @@
-name: Build Mini OpenCvSharp & JBDeformVision
+name: OpenCvSharp4 4.10.0
 
 on:
   workflow_dispatch:
