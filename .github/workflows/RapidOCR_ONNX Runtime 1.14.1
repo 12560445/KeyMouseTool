@@ -1,0 +1,93 @@
+name: RapidOCR
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Clone Sources & Download ONNX Runtime 1.14.1 (Win7 Compatible)
+        shell: pwsh
+        run: |
+          $gh = "https://" + "github.com"
+          git clone --depth 1 --branch 4.10.0 ($gh + "/opencv/opencv.git")
+          git clone --depth 1 ($gh + "/RapidAI/RapidOcrOnnx.git")
+          $ortUrl = $gh + "/microsoft/onnxruntime/releases/download/v1.14.1/onnxruntime-win-x64-1.14.1.zip"
+          Invoke-WebRequest -Uri $ortUrl -OutFile "ort.zip"
+          Expand-Archive -Path "ort.zip" -DestinationPath "ort_pkg" -Force
+          Move-Item -Path "ort_pkg/onnxruntime-win-x64-1.14.1" -Destination "onnxruntime"
+
+      - name: Build Minimal OpenCV Static Libs (Full ISA Dispatch)
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          mkdir opencv_build && cd opencv_build
+          cmake -G "Ninja" "%GITHUB_WORKSPACE%\opencv" ^
+            -DCMAKE_BUILD_TYPE=Release ^
+            -DCMAKE_INSTALL_PREFIX="%GITHUB_WORKSPACE%\opencv_install" ^
+            -DBUILD_SHARED_LIBS=OFF ^
+            -DBUILD_WITH_STATIC_CRT=ON ^
+            -DBUILD_LIST=core,imgproc,imgcodecs ^
+            -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_DOCS=OFF ^
+            -DBUILD_opencv_apps=OFF -DBUILD_opencv_java=OFF -DBUILD_opencv_python=OFF ^
+            -DWITH_ADE=OFF -DWITH_FFMPEG=OFF -DWITH_GSTREAMER=OFF -DWITH_MSMF=OFF -DWITH_DSHOW=OFF ^
+            -DWITH_IPP=OFF -DWITH_ITT=OFF -DWITH_EIGEN=OFF -DWITH_PROTOBUF=OFF -DBUILD_PROTOBUF=OFF ^
+            -DWITH_OPENCL=OFF -DWITH_CUDA=OFF -DWITH_VTK=OFF -DWITH_QT=OFF ^
+            -DWITH_WEBP=OFF -DWITH_TIFF=OFF -DWITH_OPENEXR=OFF -DWITH_JASPER=OFF ^
+            -DCPU_BASELINE=SSE3 -DCPU_DISPATCH=SSE4_1,SSE4_2,POPCNT,FP16,AVX,FMA3,AVX2,AVX512_SKX,AVX512_CLX,AVX512_CNL,AVX512_ICL ^
+            -DCMAKE_CXX_FLAGS="/D_WIN32_WINNT=0x0601 /DWINVER=0x0601"
+          ninja install
+
+      - name: Build RapidOcrOnnx.dll (C API Shared Library)
+        shell: pwsh
+        run: |
+          $ws = $env:GITHUB_WORKSPACE
+          $vsBat = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          $srcDir = "$ws\RapidOcrOnnx"
+          @"
+          cmake_minimum_required(VERSION 3.15)
+          project(RapidOcrOnnx)
+          set(CMAKE_CXX_STANDARD 14)
+          add_definitions(-DUNICODE -D_UNICODE -D__CLIB__ -D_WIN32_WINNT=0x0601 -DWINVER=0x0601)
+          set(OpenCV_DIR "$($ws -replace '\\','/')/opencv_install/x64/vc17/staticlib")
+          find_package(OpenCV REQUIRED)
+          include_directories(
+              "$($srcDir -replace '\\','/')/include"
+              "$($ws -replace '\\','/')/onnxruntime/include"
+              `${OpenCV_INCLUDE_DIRS}
+          )
+          link_directories("$($ws -replace '\\','/')/onnxruntime/lib")
+          file(GLOB SRC_FILES "$($srcDir -replace '\\','/')/src/*.cpp")
+          list(FILTER SRC_FILES EXCLUDE REGEX "main\\.cpp$")
+          add_library(RapidOcrOnnx SHARED `${SRC_FILES})
+          target_link_libraries(RapidOcrOnnx onnxruntime `${OpenCV_LIBS})
+          set_property(TARGET RapidOcrOnnx PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+          "@ | Set-Content "$srcDir\CMakeLists.txt"
+
+          New-Item -ItemType Directory -Force -Path ocr_build, dist, dist\models | Out-Null
+          cmd /c "`"$vsBat`" && cd ocr_build && cmake -G Ninja `"$srcDir`" -DCMAKE_BUILD_TYPE=Release && ninja"
+          if ($LASTEXITCODE -ne 0) { throw "RapidOcrOnnx build failed" }
+
+          Copy-Item "ocr_build\RapidOcrOnnx.dll" "dist\" -Force
+          Copy-Item "onnxruntime\lib\onnxruntime.dll" "dist\" -Force
+
+      - name: Download PP-OCRv4 Lightweight Models & Keys
+        shell: pwsh
+        run: |
+          $hf = "https://" + "huggingface.co/SWHL/RapidOCR/resolve/main"
+          $ghRaw = "https://" + "https://githubusercontent.com"
+          Invoke-WebRequest -Uri "$hf/PP-OCRv4/ch_PP-OCRv4_det_infer.onnx" -OutFile "dist/models/ch_PP-OCRv4_det_infer.onnx"
+          Invoke-WebRequest -Uri "$hf/PP-OCRv4/ch_PP-OCRv4_rec_infer.onnx" -OutFile "dist/models/ch_PP-OCRv4_rec_infer.onnx"
+          Invoke-WebRequest -Uri "$hf/PP-OCRv3/ch_ppocr_mobile_v2.0_cls_infer.onnx" -OutFile "dist/models/ch_ppocr_mobile_v2.0_cls_infer.onnx"
+          Invoke-WebRequest -Uri "$ghRaw/ppocr_keys_v1.txt" -OutFile "dist/models/ppocr_keys_v1.txt"
+          Get-ChildItem dist/ -Recurse
+
+      - name: Upload RapidOCR Plugins Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: RapidOCR_Plugins_x64
+          path: dist/
