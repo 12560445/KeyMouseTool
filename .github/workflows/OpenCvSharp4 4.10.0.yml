@@ -86,7 +86,7 @@ jobs:
           Copy-Item $extDll.FullName dist/ -Force
           dotnet publish opencvsharp/src/OpenCvSharp/OpenCvSharp.csproj -c Release -f net48 -o dist
           if ($LASTEXITCODE -ne 0) { throw "OpenCvSharp.dll build failed" }
-          & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:library /platform:x64 /optimize+ /r:dist\OpenCvSharp.dll /out:dist\JBDeformVision.dll JBDeformVision.cs
+          & "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /target:library /platform:x64 /optimize+ /r:dist\OpenCvSharp.dll /out:dist\JBDeformVision.dll OpenCvSharp4 4.10.0.cs
           if ($LASTEXITCODE -ne 0) { throw "JBDeformVision.dll build failed" }
           Get-ChildItem dist/
 
